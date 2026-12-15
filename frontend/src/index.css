@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@theme {
+  --color-navy: #0b2545;
+  --color-brand: #1d4ed8;
+  --color-soft: #eff4fb;
+  --color-line: #dbe3ef;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body { @apply bg-white text-slate-800 antialiased; }
+@media print { aside, .no-print { display: none !important; } }

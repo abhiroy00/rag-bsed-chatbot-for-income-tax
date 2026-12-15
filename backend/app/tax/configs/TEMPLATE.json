@@ -1,0 +1,23 @@
+{
+  "tax_year": "YYYY-YY",
+  "verified": false,
+  "source_reference": "FILL: official source (Act section / Finance Act / CBDT notification URL)",
+  "categories": ["individual"],
+  "cess_rate": null,
+  "assumptions": [],
+  "regimes": {
+    "regime_key": {
+      "label": "FILL",
+      "standard_deduction_salary": null,
+      "allows_deductions": false,
+      "deduction_limits": {},
+      "house_property_loss_setoff_cap": null,
+      "slabs": [{"upto": null, "rate": null}],
+      "slabs_by_age": {},
+      "rebate": {"income_limit": null, "max_rebate": null, "marginal_relief": true},
+      "surcharge": [{"above": null, "rate": null}]
+    }
+  },
+  "capital_gains": {"key_name": {"rate": null, "exempt_limit": null}},
+  "advance_tax_schedule": [{"due": "FILL date", "cumulative_percent": null}]
+}
