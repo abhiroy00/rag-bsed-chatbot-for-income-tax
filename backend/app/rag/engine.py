@@ -100,6 +100,9 @@ class RagEngine:
         if not sources:
             return RagResult(prompts.NO_EVIDENCE, qa, confidence=conf or 0.0, status="no_evidence")
         resp = self.llm.chat(self._messages(qa, sources, history, question), max_tokens=self.s.llm_max_output_tokens)
+        if resp.text.strip().startswith(prompts.NO_EVIDENCE[:40]):   # model itself found the sources insufficient
+            return RagResult(prompts.NO_EVIDENCE, qa, [], conf, "no_evidence", usage={"prompt_tokens": resp.prompt_tokens,
+                                                                                 "completion_tokens": resp.completion_tokens})
         report = cit.validate(resp.text, sources)
         text = cit.sanitize(resp.text, report)
         return RagResult(text, qa, sources, conf, "answered", report,

@@ -11,6 +11,7 @@ os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["CHROMA_PATH"] = f"{_tmp}/chroma"
 os.environ["APP_ENV"] = "test"
 os.environ["LLM_MAX_RETRIES"] = "3"
+os.environ["MIN_RELEVANCE_SCORE"] = "0.25"   # tests use a weak hashing embedder; production default is 0.45
 
 import pytest
 from fastapi.testclient import TestClient

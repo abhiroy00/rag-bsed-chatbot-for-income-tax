@@ -7,10 +7,10 @@ Read this first, then `IMPLEMENTATION_STATUS.md` (status table) and `PROJECT_ARC
 
 | Layer | Where | State |
 |---|---|---|
-| Backend (FastAPI, SQLAlchemy, Alembic) | `backend/app` | Working. **75 tests pass** |
-| RAG engine | `backend/app/rag` | Working with synthetic documents; **never run on the real Act** |
+| Backend (FastAPI, SQLAlchemy, Alembic) | `backend/app` | Working. **78 tests pass** |
+| RAG engine | `backend/app/rag` | **Working on the real Income-tax Act 2025** (live LLM, real embedder) |
 | LLM provider (APIsFreeLLM) | `backend/app/llm` | Verified live (chat + streaming) |
-| Ingestion + approval workflow + scheduled recheck | `backend/app/ingestion`, `backend/scripts_ingest.py` | Working (tested with mocks / synthetic files) |
+| Ingestion + approval workflow + scheduled recheck | `backend/app/ingestion`, `backend/scripts_ingest.py` | Working; **real Act ingested (537 sections, approved)**; recheck tested with mocks only |
 | Tax calculator | `backend/app/tax` | Engine tested; **no real tax-year config loaded** |
 | Celery worker | `backend/app/worker.py` | Written, never run against Redis |
 | Eval harness | `backend/eval` | Written + tested; **dataset is empty** |
@@ -53,26 +53,36 @@ cd ..\frontend; npm install
 * Weak sources were passed to the LLM → relative-score filter.
 * Cold first request was slow → embedder warmed at startup.
 
-## 6. What is NOT done / not verified (be honest in demos)
-1. **Real Income‑tax Act 2025 has never been ingested.** Chunker regexes are tuned on synthetic text and a generated PDF only.
-2. **Docker never built/run.** `docker compose build` was started but killed (torch layers are slow). Docker Desktop is installed at `%LOCALAPPDATA%\Programs\DockerDesktop` – its `docker.exe` is on the *user* PATH, so **restart VS Code/terminal** to pick it up; Docker Desktop must be running.
-3. Alembic migration was generated/applied on SQLite only, not PostgreSQL. Celery never run with real Redis.
-4. No eval dataset → no measured retrieval precision/recall/faithfulness on real law. **Do not claim legal accuracy.**
-5. No real tax configuration; no HRA/TDS-table/set-off logic (only generic slab/rebate/surcharge/cess/CG-rate/deduction-limit engine).
-6. Security gaps: JWT in localStorage, no password reset/MFA, in-memory rate limiter, no upload malware scan (`docs/SECURITY.md`).
-7. UI untested on mobile widths and non‑Chromium browsers; PDF export is browser print.
-8. Reranker is heuristic; BM25 index is rebuilt per query (fine for demo, slow for a full Act + rules).
+## 6. Real Act ingestion (done 2026-12-15) – what we learned about the PDF
+* File: official "Income-tax Act, 2025 **as amended by Finance Act, 2026**", 674 pp, 118 MB, good text layer (no OCR needed). Not committed (`*.pdf` ignored).
+* Layout quirks the chunker (`backend/app/rag/chunking.py`) now handles: section **title is the line above** the number line; every page ends with a
+  *Income Tax Department … Downloaded/Printed … Page x of y* footer; amendment **footnotes at page bottom** quote old text ("Prior to its substitution…") – kept out of the legal text, stored as `amendment_ref`;
+  U+FFFD junk after clause numbers; `94 .` (space before dot); titles wrapped on two lines / bracketed `[Title.` / missing final period; bare `169.` number lines;
+  Part headings (`B.—Salaries`, `3. —Executors`); table rows with bare numbers inside definitions; `[***]` omitted sections; `[SCHEDULE I`.
+* Style (title-above vs inline) is auto-detected per document; section numbers must ascend (≤ +15 jump) so footnotes/schedule rows can't become sections.
+* Verification method (repeat for each new document): `audit` CLI → check missing integers/duplicates → compare each section's first and last 50 chars with the PDF page text. Result: 537/537 OK.
+* Section 2 (definitions) is 59k chars and s.393 (TDS table) 41k chars: parents over `PARENT_MAX_CHARS` (6000) are not expanded; only the matching passage is sent to the LLM.
+* Retrieval threshold raised to 0.45 (relevant ≈0.6–0.75, off-topic ≈0.39). Tests pin it to 0.25 because they use a weak hashing embedder.
+* The free LLM takes 15–40 s per answer (retrieval is ~0.3 s); the UI streams tokens.
 
-## 7. Next steps (in order)
-1. **Download the Act PDF in a browser** → `cd backend; .venv\Scripts\python scripts_ingest.py audit "<pdf>" --category act` → fix chunker on real output (look at: missing section numbers, duplicates, chapter detection, tables/schedules, 80C‑style alphanumerics) → `ingest` with `--act "Income-tax Act, 2025" --effective-from 2026-04-01 --source-url …` → spot‑check 10+ sections in Act Explorer → approve. Repeat for Rules 2026, Finance Act, CBDT circulars/notifications, official FAQs (and the 1961 Act for historical queries).
-2. Enter + verify the 2026‑27 tax config from the official text (Settings → Tax configurations); add boundary-condition tests for the real numbers.
-3. Write `backend/eval/dataset.jsonl` (verified questions + expected sections incl. unanswerable ones); run `python -m eval.run_eval eval/dataset.jsonl --llm`; iterate on chunking/retrieval until metrics are acceptable.
-4. Get Docker working: restart terminal → `docker compose build` → `docker compose up -d` → test login/upload/chat against Postgres + Alembic; test the `worker` profile with Redis.
-5. Add verified old↔new section mappings (Old vs New Act screen is ready for them).
-6. Hardening: httpOnly‑cookie auth, password reset, Redis rate limiter, BM25 cache, cross‑encoder reranker, async uploads via Celery, mobile pass, real PDF export.
-7. Deployment to AWS EC2 per `docs/DEPLOYMENT.md` (TLS, backups) – only after 1–4.
+## 7. What is NOT done / not verified (be honest in demos)
+1. Only the **Act 2025** is loaded. Rules 2026, Finance Act, circulars/notifications, FAQs and the **1961 Act** are not – questions needing them are refused (by design). Their layouts may need chunker tweaks.
+2. No eval dataset → no measured precision/recall/faithfulness. Spot checks looked right but **do not claim legal accuracy**. The Act was approved by Claude on automated checks – a human should review.
+3. **Docker never built/run.** `docker compose build` was killed before finishing. Docker Desktop is installed at `%LOCALAPPDATA%\Programs\DockerDesktop` (user PATH) – restart VS Code/terminal, start Docker Desktop, then build.
+4. Alembic migration generated/applied on SQLite only; Celery never run with real Redis.
+5. No real tax configuration; no HRA/TDS-table/set-off logic.
+6. Security gaps: JWT in localStorage, no password reset/MFA, in-memory rate limiter, no upload malware scan.
+7. UI untested on mobile/non-Chromium; PDF export is browser print; hard-wrapped PDF lines show as short lines in section text.
 
-## 8. Repo map
+## 8. Next steps (in order)
+1. Ingest Rules 2026 (`--category rules`), Finance Act, CBDT circulars/notifications, FAQs, then the 1961 Act – audit each, fix chunker per layout, spot-check, approve.
+2. Enter + verify the 2026-27 tax config (Settings → Tax configurations).
+3. Write `backend/eval/dataset.jsonl` from real provisions; run `python -m eval.run_eval eval/dataset.jsonl --llm`; iterate.
+4. Get Docker working; test PostgreSQL + Alembic + Redis/Celery.
+5. Seed verified old↔new mappings from the official "Utility to check provisions of 1961 vs 2025 Act" on the incometaxindia page.
+6. Hardening + mobile pass + AWS EC2 deployment (`docs/DEPLOYMENT.md`).
+
+## 9. Repo map
 ```
 read.md                      original spec
 ai.md / REPORT.md            this handoff / progress report

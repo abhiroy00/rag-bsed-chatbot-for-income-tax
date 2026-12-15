@@ -32,10 +32,11 @@ class Settings(BaseSettings):
     chroma_path: str = "./data/chroma"
     upload_dir: str = "./data/uploads"
     max_upload_mb: int = 50
-    min_relevance_score: float = 0.25
+    min_relevance_score: float = 0.45
     retrieval_top_k: int = 20
     context_top_n: int = 6
     context_char_budget: int = 18000
+    parent_max_chars: int = 6000   # sections longer than this are not expanded to the whole parent
 
     tax_config_dir: str = "./app/tax/configs"
 

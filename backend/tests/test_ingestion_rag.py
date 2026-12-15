@@ -121,3 +121,13 @@ def test_weak_sources_are_not_sent_to_llm(db, seed, retriever, llm):
     r = RagEngine(retriever, llm).answer(db, "widget tax quokka holder section 2", tax_year="2026-27")
     top = r.sources[0]["score"]
     assert all(s["score"] >= top * 0.5 for s in r.sources)
+
+
+def test_oversized_section_sends_only_matching_passage(db, store, retriever, tmp_path):
+    big = "CHAPTER I PRELIMINARY\n2. Definitions. In this Act:\n" + "\n".join(
+        f"({i}) \"term{i}\" means something about item {i};" for i in range(1, 400)) + "\n(400) \"zebracorn\" means a quokka."
+    p = tmp_path / "big.txt"; p.write_text(big)
+    v = ingest_file(db, store, p, title="Big", category="act", act_name=ACT_2025)
+    set_status(db, v.id, VerificationStatus.APPROVED)
+    r = RagEngine(retriever, FakeLLM()).answer(db, "what does zebracorn mean in section 2", tax_year="2026-27")
+    assert r.status == "answered" and len(r.sources[0]["text"]) < 3000 and "zebracorn" in r.sources[0]["text"]

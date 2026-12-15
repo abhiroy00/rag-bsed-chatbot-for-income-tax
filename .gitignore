@@ -6,3 +6,6 @@ backend/data/
 node_modules/
 dist/
 .pytest_cache/
+
+# large official source documents are ingested locally, never committed
+*.pdf

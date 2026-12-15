@@ -121,7 +121,10 @@ class Retriever:
                 continue
             seen.add(key)
             parent = db.get(DocumentChunk, h.chunk.parent_id) if h.chunk.parent_id else h.chunk
-            out.append(Hit(parent or h.chunk, h.score, h.vector_sim, h.bm25))
+            if parent is None or len(parent.text) > get_settings().parent_max_chars:
+                parent = h.chunk   # oversized section (e.g. definitions, TDS): send only the matching passage
+                seen.discard(key); seen.add(h.chunk.id)
+            out.append(Hit(parent, h.score, h.vector_sim, h.bm25))
             if len(out) >= n:
                 break
         return out
