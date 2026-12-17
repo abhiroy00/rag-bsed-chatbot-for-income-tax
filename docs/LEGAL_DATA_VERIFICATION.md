@@ -9,3 +9,26 @@
 7. **Tax configurations** – an admin enters slabs/rates from the official Act/Finance Act with a source reference; a *super admin* verifies. Unverified configs are never used. Add boundary tests for the new year.
 8. **Old↔new mappings** – added by admins with a source reference; only `verified` ones show a green badge.
 9. **Evaluation** – add verified questions to `backend/eval/dataset.jsonl`, run `python -m eval.run_eval eval/dataset.jsonl --llm`; investigate regressions before approving a new version.
+
+## ICAI audit guidance
+
+Use the `guidance` category for ICAI publications. The index groups passages by physical PDF page, including any front matter, so citations point to the page in the PDF viewer. Link guidance to an Income-tax Act only when that Act governs the document. The 2025 revision of the section 44AB guidance covers the Income-tax Act, 1961.
+
+Run the import from `backend` with the same database and Chroma settings as the chatbot. Set `AUDIT_PDF_DIR` to the folder containing the four PDFs. For a fresh default local database, create `backend/data` first.
+
+```sh
+ICAI_PUBLISHER='The Institute of Chartered Accountants of India (ICAI)'
+python scripts_ingest.py ingest "$AUDIT_PDF_DIR/Guidance Note on audit of Banks.pdf" \
+  --category guidance --source-name "$ICAI_PUBLISHER" --title 'Guidance Note on Audit of Banks (2023 Edition)'
+python scripts_ingest.py ingest "$AUDIT_PDF_DIR/Revised CARO 2020.pdf" \
+  --category guidance --source-name "$ICAI_PUBLISHER" \
+  --title 'Guidance Note on the Companies (Auditor’s Report) Order, 2020 (Revised 2022 Edition)'
+python scripts_ingest.py ingest "$AUDIT_PDF_DIR/GN on IFC.pdf" \
+  --category guidance --source-name "$ICAI_PUBLISHER" \
+  --title 'Guidance Note on Audit of Internal Financial Controls Over Financial Reporting'
+python scripts_ingest.py ingest "$AUDIT_PDF_DIR/GN on Tax Audit 2025.pdf" \
+  --category guidance --source-name "$ICAI_PUBLISHER" --act 'Income-tax Act, 1961' \
+  --title 'Guidance Note on Tax Audit under Section 44AB of the Income-tax Act, 1961 (Revised 2025)'
+```
+
+Review the imported pages and approve the versions in Document Library & Verification to make them available in chat.

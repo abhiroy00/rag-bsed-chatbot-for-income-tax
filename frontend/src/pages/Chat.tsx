@@ -71,8 +71,8 @@ export default function Chat() {
         </div>
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {msgs.length === 0 && <div className="mx-auto max-w-xl pt-10 text-center">
-            <p className="mb-1 text-lg font-semibold text-navy">Ask about Indian income-tax law</p>
-            <p className="mb-5 text-sm text-slate-500">Answers are drawn only from approved official documents in the knowledge base, with citations.</p>
+            <p className="mb-1 text-lg font-semibold text-navy">Ask about Indian income-tax law and audit</p>
+            <p className="mb-5 text-sm text-slate-500">Answers cite approved sources in the knowledge base, including legislation and audit guidance.</p>
             <div className="grid gap-2 sm:grid-cols-2">{SUGGESTED.map(s => <button key={s} onClick={() => send(s)} className="cursor-pointer rounded-lg border border-line p-3 text-left text-sm hover:bg-soft">{s}</button>)}</div></div>}
           {msgs.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'flex justify-end' : ''}>

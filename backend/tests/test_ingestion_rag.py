@@ -17,6 +17,34 @@ def test_ingest_creates_pending_version_with_metadata(db, store, tmp_path):
     assert c.act_name == ACT_2025 and c.source_url and c.page_number == 1 and c.chapter.startswith("CHAPTER II")
 
 
+def test_guidance_cites_the_pdf_page_after_approval(db, store, retriever, llm, tmp_path):
+    import pymupdf
+
+    path = tmp_path / "guidance.pdf"
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((72, 72), "Synthetic guidance on audit procedures.")
+        pdf.new_page()
+        pdf.new_page().insert_text((72, 72), "Quokka reconciliation controls require a ledger review.")
+        pdf.save(path)
+
+    version = ingest_file(db, store, path, title="Synthetic guidance", category="guidance",
+                          source_name="Test publisher", act_name=ACT_1961)
+    vectors = store.col.get(where={"version_id": version.id}, include=["metadatas"])
+    assert {meta["page_number"] for meta in vectors["metadatas"]} == {1, 3}
+    engine = RagEngine(retriever, llm)
+    question = "What are the quokka reconciliation controls?"
+    assert engine.answer(db, question, tax_year="2025-26").status == "no_evidence"
+
+    set_status(db, version.id, VerificationStatus.APPROVED)
+    result = engine.answer(db, question, tax_year="2025-26")
+    assert result.status == "answered"
+    citation = result.sources[0]
+    assert citation["page"] == 3 and citation["label"] == "Guidance note"
+    assert citation["section"] is None and "ledger review" in citation["text"]
+    assert "Test publisher" in llm.calls[-1][-1].content
+    assert engine.answer(db, question, tax_year="2026-27").status == "no_evidence"
+
+
 def test_duplicate_rejected(db, store, tmp_path):
     p = tmp_path / "a.txt"; p.write_text(SYNTH_ACT_2025)
     ingest_file(db, store, p, title="T", category="act")

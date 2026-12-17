@@ -86,13 +86,25 @@ def _split_num(n: str) -> tuple[int, str]:
 
 def chunk_pages(pages: list[tuple[int, str]], *, category: str, child_chars: int = 1200,
                 overlap: int = 150) -> list[Chunk]:
-    """pages: [(page_no, text)]. Produces parent chunks per section/rule + overlapping child chunks.
+    """Build parent chunks per section, rule, or guidance page and overlapping child passages.
 
     Two heading styles are supported and auto-detected per document:
       * title-above  (official Income-tax Act 2025 print):   "Salaries."  /  "15. (1) The following ..."
       * inline       (1961-style, synthetic):                "80C. Deduction in respect of ..."
     Footers are removed; amendment footnotes at page bottoms are kept out of the legal text and recorded as
     the section's amendment_ref."""
+    if category == "guidance":
+        chunks = []
+        for i, (page_no, text) in enumerate(pages):
+            body = "\n".join(_clean(text)).strip()
+            if not body:
+                continue
+            key = f"p{i}"
+            chunks.append(Chunk(text=body, is_parent=True, key=key, page_number=page_no))
+            for j, piece in enumerate(_split(body, child_chars, overlap)):
+                chunks.append(Chunk(text=piece, parent_key=key, key=f"{key}c{j}", page_number=page_no))
+        return chunks
+
     is_rules = category == "rules"
     structured = category in {"act", "rules", "finance_act"}
 

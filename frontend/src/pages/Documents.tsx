@@ -6,7 +6,7 @@ import { isStaff, useAuth } from '../auth'
 import { Button } from '../components/ui/button'
 import { Badge, Card, Input } from '../components/ui/card'
 
-const CATS = ['act', 'rules', 'finance_act', 'notification', 'circular', 'faq', 'form', 'other']
+const CATS = ['act', 'rules', 'finance_act', 'notification', 'circular', 'faq', 'form', 'guidance', 'other']
 const tone = (s: string) => s === 'approved' ? 'green' : s === 'pending' ? 'amber' : s === 'rejected' ? 'red' : 'gray'
 const fmt = (d?: string | null) => d ? new Date(d).toLocaleDateString('en-IN') : '—'
 
@@ -33,7 +33,7 @@ export default function Documents() {
       </Card>
       <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full text-left text-sm">
-          <thead className="bg-soft text-xs uppercase text-slate-600"><tr>{['Title', 'Category', 'Source', 'Published', 'Effective', 'Last verified', 'Ver.', 'Processing', 'Sections', 'Status', ''].map(h => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+          <thead className="bg-soft text-xs uppercase text-slate-600"><tr>{['Title', 'Category', 'Source', 'Published', 'Effective', 'Last verified', 'Ver.', 'Processing', 'Indexed units', 'Status', ''].map(h => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
           <tbody>{docs.data?.map(d => (
             <tr key={d.version_id} className="border-t border-line">
               <td className="px-3 py-2 font-medium">{d.title}{d.private && <Badge tone="blue">private</Badge>}</td><td className="px-3">{d.category}</td>
