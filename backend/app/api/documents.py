@@ -13,7 +13,7 @@ from ..models import Document, DocumentChunk, DocumentVersion, IngestionJob, Leg
 from ..security import audit, current_user, rate_limit, require_roles
 
 router = APIRouter(prefix="/api", tags=["documents"], dependencies=[Depends(rate_limit)])
-CATEGORIES = {"act", "rules", "finance_act", "notification", "circular", "faq", "form", "other"}
+CATEGORIES = {"act", "rules", "finance_act", "notification", "circular", "faq", "form", "guidance", "other"}
 staff = require_roles(Role.ADMIN)
 
 

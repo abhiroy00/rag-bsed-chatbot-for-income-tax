@@ -63,7 +63,7 @@ class Document(Base):
     __tablename__ = "documents"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
     title: Mapped[str] = mapped_column(String(500))
-    category: Mapped[str] = mapped_column(String(50))  # act|rules|finance_act|notification|circular|faq|form|other
+    category: Mapped[str] = mapped_column(String(50))  # act|rules|finance_act|notification|circular|faq|form|guidance|other
     act_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     source_name: Mapped[str] = mapped_column(String(200), default="manual upload")
     source_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)

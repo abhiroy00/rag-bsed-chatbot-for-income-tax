@@ -27,9 +27,7 @@ def _conv(db: Session, user: User, body: ChatIn) -> Conversation:
         if not c or c.user_id != user.id:  # user data isolation
             raise HTTPException(404, "Conversation not found")
         return c
-    c = Conversation(user_id=user.id, title=body.question[:80], tax_year=body.tax_year)
-    db.add(c); db.flush()
-    return c
+    return Conversation(user_id=user.id, title=body.question[:80], tax_year=body.tax_year)
 
 
 def _history(c: Conversation) -> list[ChatMessage]:
@@ -45,6 +43,9 @@ def _check_quota(db: Session, user: User):
 
 
 def _persist(db, user, conv, question, answer, sources, status, meta) -> Message:
+    if conv.id is None:
+        db.add(conv)
+        db.flush()
     db.add(Message(conversation_id=conv.id, role="user", content=question))
     m = Message(conversation_id=conv.id, role="assistant", content=answer, meta={**meta, "status": status})
     db.add(m); db.flush()

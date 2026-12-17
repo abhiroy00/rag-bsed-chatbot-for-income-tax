@@ -16,10 +16,14 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("Refusing to start in production with the default JWT secret")
     if s.app_env != "production":
         Base.metadata.create_all(engine)  # production uses Alembic migrations
-    if s.app_env not in ("test",):
+    if s.app_env != "test":
         import asyncio
+        from .deps import get_store
         from .rag.embeddings import get_embedder
-        asyncio.get_running_loop().run_in_executor(None, get_embedder)  # warm up so the first question is fast
+
+        # Initialize Chroma and the model before concurrent requests can reach the lazy singletons.
+        await asyncio.to_thread(get_store)
+        await asyncio.to_thread(get_embedder)
     yield
 
 

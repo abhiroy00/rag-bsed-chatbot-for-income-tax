@@ -27,6 +27,8 @@ def _label(c) -> str:
         return f"Section {c.section_number}"
     if c.rule_number:
         return f"Rule {c.rule_number}"
+    if c.doc_type == "guidance":
+        return "Guidance note"
     return c.doc_type
 
 
@@ -43,7 +45,8 @@ def build_sources(db: Session, hits: list[Hit], char_budget: int) -> list[dict]:
         ver = db.get(DocumentVersion, c.version_id)
         doc = db.get(Document, c.document_id)
         out.append({"marker": f"S{i}", "chunk_id": c.id, "document_id": c.document_id, "version_id": c.version_id,
-                    "title": doc.title if doc else "", "act_name": c.act_name, "chapter": c.chapter,
+                    "title": doc.title if doc else "", "source_name": doc.source_name if doc else None,
+                    "act_name": c.act_name, "chapter": c.chapter,
                     "section": c.section_number or c.rule_number, "label": _label(c), "page": c.page_number,
                     "url": c.source_url or (doc.source_url if doc else None), "text": text,
                     "effective_from": c.effective_from.isoformat() if c.effective_from else None,

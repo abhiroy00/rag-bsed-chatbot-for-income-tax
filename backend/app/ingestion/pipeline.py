@@ -94,7 +94,7 @@ def ingest_file(db: Session, store: VectorStore, path: Path, *, title: str, cate
         children = [r for r in rows if r.parent_id]
         store.add([r.id for r in children], [r.text for r in children],
                   [{"version_id": ver.id, "document_id": doc.id, "section": r.section_number or "",
-                    "doc_type": category} for r in children])
+                    "doc_type": category, "page_number": r.page_number} for r in children])
         ver.indexed_sections = sum(1 for c in chunks if c.is_parent)
         ver.processing_status = "done"
         job.status = "done" if not warnings else "done_with_warnings"

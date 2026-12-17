@@ -45,6 +45,7 @@ def main():
     ap.add_argument("file", type=Path)
     ap.add_argument("--category", default="act")
     ap.add_argument("--title"); ap.add_argument("--act"); ap.add_argument("--source-url")
+    ap.add_argument("--source-name", default="manual upload")
     ap.add_argument("--effective-from", type=date.fromisoformat); ap.add_argument("--tax-year")
     ap.add_argument("--approve", action="store_true", help="mark as human-verified (only after you reviewed the audit)")
     a = ap.parse_args()
@@ -57,8 +58,10 @@ def main():
     Base.metadata.create_all(engine)
     db = SessionLocal()
     v = ingest_file(db, get_store(), a.file, title=a.title or a.file.stem, category=a.category, act_name=a.act,
-                    source_url=a.source_url, effective_from=a.effective_from, tax_year=a.tax_year)
-    print(f"ingested version={v.id} sections={v.indexed_sections} status={v.status.value}")
+                    source_name=a.source_name, source_url=a.source_url, effective_from=a.effective_from,
+                    tax_year=a.tax_year)
+    count_label = "pages" if a.category == "guidance" else "sections"
+    print(f"ingested version={v.id} {count_label}={v.indexed_sections} status={v.status.value}")
     if a.approve:
         set_status(db, v.id, VerificationStatus.APPROVED); print("approved")
 
